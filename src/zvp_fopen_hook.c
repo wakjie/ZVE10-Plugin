@@ -112,8 +112,13 @@ static void log_sound_fopen(const char *tag, const char *path, const char *actua
     }
     unsigned int idx = __atomic_fetch_add(&g_fopen_diag_count, 1u, __ATOMIC_RELAXED);
     if (idx < 256u) {
+#if ZVP_FEAT_SOUND
+        int remap_flag = zvp_sound_has_active_remap() ? 1 : 0;
+#else
+        int remap_flag = 0;
+#endif
         zvp_logf("fopen[%s] #%u remap=%d mode=%s path=%s actual=%s fp=%p",
-                 tag, idx, zvp_sound_has_active_remap() ? 1 : 0,
+                 tag, idx, remap_flag,
                  mode ? mode : "(null)",
                  path ? path : "(null)",
                  actual ? actual : "(null)",
@@ -446,9 +451,11 @@ void *_ZN12AvbbcPhycMemC1EjjNS_10CACHE_MODEEj(void *self, unsigned int phys_addr
             tag = "APP";
             /* 仅在自定义快门音激活（单独请求 APP 槽位、无开机 PIN/APP 并发交错）时更新上限，
              * 防止开机阶段 PIN(29,440 B) 异步回包误覆盖 APP(51,200 B) 默认容量 */
+#if ZVP_FEAT_SOUND
             if (zvp_sound_has_active_remap()) {
                 changed = (__atomic_exchange_n(&g_zvp_app_block_bytes, size, __ATOMIC_ACQ_REL) != size);
             }
+#endif
         } else if (pool == 0x00072317u) {
             tag = "PIN";
             changed = (__atomic_exchange_n(&g_zvp_pin_block_bytes, size, __ATOMIC_ACQ_REL) != size);
